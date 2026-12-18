@@ -56,7 +56,7 @@
     if (!document.getElementById('oo-thx-css')) {
       var st = document.createElement('style'); st.id = 'oo-thx-css'; st.textContent = css; document.head.appendChild(st);
     }
-    var en = /LET'S TALK/.test(document.body.innerText);
+    var en = /LET'S TALK/.test((document.querySelector('nav') || document.body).textContent);
     var t = txt(en, esc(name || ''));
     var r = btn ? btn.getBoundingClientRect() : null;
     var el = document.createElement('div');
@@ -119,19 +119,22 @@
     var data = {};
     new FormData(form).forEach(function (v, k) { data[k] = data[k] ? data[k] + ', ' + v : v; });
     if (hp && hp.value) { show(btn, ''); form.reset(); return; }
-    var label = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = label === 'SEND' ? 'SENDING…' : 'ENVIANDO…'; btn.style.opacity = '.7'; }
-    fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
+    var en = /LET'S TALK/.test((document.querySelector('nav') || document.body).textContent);
+    show(btn, data.nombre); // el gracias sale de una vez; el envio sigue por detras
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { ctrl && ctrl.abort(); }, 25000);
+    fetch(ENDPOINT, { method: 'POST', keepalive: true, signal: ctrl ? ctrl.signal : undefined, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
+        clearTimeout(timer);
         if (!res.ok || String(res.j.success) !== 'true') throw new Error('fail');
-        if (btn) { btn.disabled = false; btn.textContent = label; btn.style.opacity = ''; }
-        show(btn, data.nombre);
         form.reset();
       })
       .catch(function () {
-        if (btn) { btn.disabled = false; btn.textContent = label; btn.style.opacity = ''; }
-        HTMLFormElement.prototype.submit.call(form); // plan B: envío normal
+        clearTimeout(timer);
+        var o = document.getElementById('oo-thx'), n = o && o.querySelector('.note');
+        if (n) n.textContent = en ? 'one sec, sending it again' : 'un segundo, lo estamos reenviando';
+        setTimeout(function () { HTMLFormElement.prototype.submit.call(form); }, 1200); // plan B: envio normal
       });
   }, true);
 })();
