@@ -43,10 +43,10 @@
     n = n.charAt(0).toUpperCase() + n.slice(1);
     return en ? {
       lab: 'MESSAGE RECEIVED', h: n ? 'Thanks, <em>' + n + '.</em>' : 'Thanks<em>.</em>',
-      p: 'We’ll get back to you in less than 24 hours.', note: 'go grab a coffee while we reply', b: 'BACK TO THE SITE'
+      p: 'We’ll get back to you in less than 24 hours.', note: 'Go grab a coffee while we reply', b: 'BACK TO THE SITE'
     } : {
       lab: 'MENSAJE RECIBIDO', h: n ? 'Gracias, <em>' + n + '.</em>' : 'Gracias<em>.</em>',
-      p: 'Te respondemos en menos de 24 horas.', note: 've por un cafe mientras te respondemos', b: 'VOLVER A LA WEB'
+      p: 'Te respondemos en menos de 24 horas.', note: 'Ve por un cafe mientras te respondemos', b: 'VOLVER A LA WEB'
     };
   }
 
