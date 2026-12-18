@@ -70,7 +70,7 @@ input:focus,textarea:focus{border-bottom-color:#2536C9}
 .svcs::-webkit-scrollbar{display:none}
 .svcs:focus-visible{outline:2px solid #111111;outline-offset:-2px}
 .svcs img,.svcs svg{-webkit-user-drag:none;user-select:none}
-.svc{transition:transform .35s var(--ease-out),box-shadow .35s var(--ease-out);user-select:none}
+.svc{transition:transform .35s var(--ease-out),box-shadow .35s var(--ease-out);user-select:none;scroll-snap-stop:always}
 @media (hover:hover) and (pointer:fine){.svc:hover{transform:rotate(0) translateY(-10px)!important;box-shadow:12px 12px 0 #111!important}}
 .arrow{width:48px;height:48px;border-radius:50%;border:1.5px solid #111111;background:#FAFAF7;color:#111111;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform 160ms var(--ease-out),opacity .2s ease,background-color .2s ease}
 .arrow:active{transform:scale(.94)}
@@ -484,7 +484,7 @@ input:focus,textarea:focus{border-bottom-color:#2536C9}
 class Component extends DCLogic {
   constructor(p){
     super(p);
-    this.state = { phase: "flick", f: -1, count: 0, lang: "es", deck: {}, lb: null, svc: { p: 0, start: true, end: false } };
+    this.state = { phase: "flick", f: -1, count: 0, lang: "es", deck: {}, lb: null, svc: { p: 0, i: 0, start: true, end: false } };
     this.svcRef = el => { if (el && el !== this.svcEl) { this.svcEl = el; this.bindSvc(el); } };
     this.lbCloseRef = el => { if (el && this.state.lb && el !== this.lbBtn) { this.lbBtn = el; try { el.focus(); } catch (e) {} } };
   }
@@ -535,9 +535,17 @@ class Component extends DCLogic {
     const upd = () => {
       const max = el.scrollWidth - el.clientWidth;
       const p = max > 0 ? el.scrollLeft / max : 0;
-      const st = { p, start: el.scrollLeft < 6, end: el.scrollLeft > max - 6 };
+      const cards = el.querySelectorAll(".svc"), vw = el.clientWidth, er = el.getBoundingClientRect().left;
+      const one = cards.length && cards[0].offsetWidth > vw * .5;
+      let i = 0, best = 1e9;
+      if (one) {
+        cards.forEach((c, k) => { const r = c.getBoundingClientRect(); const d = Math.abs(r.left - er + r.width / 2 - vw / 2); if (d < best) { best = d; i = k; } });
+        if (el.scrollLeft < 6) i = 0;
+      } else cards.forEach((c, k) => { const r = c.getBoundingClientRect(); if (r.right - er <= vw + r.width * .45) i = k; });
+      if (el.scrollLeft > max - 6) i = cards.length - 1;
+      const st = { p, i, start: el.scrollLeft < 6, end: el.scrollLeft > max - 6 };
       const o = this.state.svc;
-      if (Math.abs(o.p - st.p) > .004 || o.start !== st.start || o.end !== st.end) this.setState({ svc: st });
+      if (o.i !== st.i || o.start !== st.start || o.end !== st.end) this.setState({ svc: st });
     };
     let raf = 0, down = false, x0 = 0, s0 = 0, moved = false;
     const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(upd); };
@@ -613,7 +621,7 @@ class Component extends DCLogic {
     const m2 = words("Creemos en las ideas con intención, en las imágenes que cuentan historias y en las marcas capaces de construir su propio lenguaje. La creatividad es nuestra forma de observar, cuestionar y transformar.", { "intención,": "color:#8FA0FF", "historias": "color:#8FA0FF", "lenguaje.": "color:#8FA0FF", "transformar.": "color:#8FA0FF" });
 
     const sv = this.state.svc, NS = 9;
-    const idx = Math.round(sv.p * (NS - 1)) + 1;
+    const idx = (sv.i || 0) + 1;
     const dis = "opacity:.28;cursor:default;pointer-events:none";
     const DECKS = [{"k": "rv", "name": "Reinventarse sin reventarse", "imgs": ["/img/r_rv0.webp", "/img/r_rv1.webp", "/img/r_rv2.webp", "/img/r_rv3.webp", "/img/r_rv4.webp", "/img/r_rv5.webp"]}, {"k": "rp", "name": "Royal Prestige Colombia", "imgs": ["/img/r_rp0.webp", "/img/r_rp1.webp", "/img/r_rp2.webp", "/img/r_rp3.webp", "/img/r_rp4.webp", "/img/r_rp5.webp", "/img/r_rp6.webp"]}, {"k": "lu", "name": "Lulú Valbuena Platería", "imgs": ["/img/r_lu0.webp", "/img/r_lu1.webp", "/img/r_lu2.webp", "/img/r_lu3.webp", "/img/r_lu4.webp", "/img/r_lu5.webp", "/img/r_lu6.webp"]}, {"k": "od", "name": "Open'Dental Madrid", "imgs": ["/img/r_od0.webp", "/img/r_od1.webp", "/img/r_od2.webp", "/img/r_od3.webp", "/img/r_od4.webp", "/img/r_od5.webp", "/img/r_od6.webp"]}];
     const cur = this.state.deck;
@@ -635,7 +643,7 @@ class Component extends DCLogic {
       heroCls: ph === "out" || ph === "done" ? "hin" : "hpre",
       m1, m2, decks, open, svcRef: this.svcRef, lbCloseRef: this.lbCloseRef,
       svcCount: String(idx).padStart(2, "0") + " / " + String(NS).padStart(2, "0"),
-      svcBar: "height:100%;background:#2536C9;transform-origin:left;transition:transform .2s linear;transform:scaleX(" + Math.max(.08, sv.p) + ")",
+      svcBar: "height:100%;background:#2536C9;transform-origin:left;transition:transform .35s cubic-bezier(.23,1,.32,1);transform:scaleX(" + (idx / NS) + ")",
       svcPrevStyle: sv.start ? dis : "", svcNextStyle: sv.end ? dis : "",
       svcStartA: sv.start ? "true" : "false", svcEndA: sv.end ? "true" : "false",
       svcPrev: () => this.svcGo(-1), svcNext: () => this.svcGo(1),
